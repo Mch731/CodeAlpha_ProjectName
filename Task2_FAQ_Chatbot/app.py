@@ -1,4 +1,5 @@
-import difflib
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.metrics.pairwise import cosine_similarity
 
 faqs = {
     "what is artificial intelligence": "Artificial Intelligence is the simulation of human intelligence by machines.",
@@ -8,6 +9,11 @@ faqs = {
     "what is computer vision": "Computer Vision allows computers to understand images and videos.",
     "what is a chatbot": "A chatbot is a program that simulates conversation with users."
 }
+
+questions = list(faqs.keys())
+
+vectorizer = TfidfVectorizer(stop_words="english")
+question_vectors = vectorizer.fit_transform(questions)
 
 print("FAQ Chatbot")
 print("Ask me about Artificial Intelligence.")
@@ -20,10 +26,14 @@ while True:
         print("Bot: Goodbye!")
         break
 
-    questions = list(faqs.keys())
-    match = difflib.get_close_matches(user_question, questions, n=1, cutoff=0.3)
+    user_vector = vectorizer.transform([user_question])
+    similarities = cosine_similarity(user_vector, question_vectors)
 
-    if match:
-        print("Bot:", faqs[match[0]])
+    best_match_index = similarities.argmax()
+    best_score = similarities[0][best_match_index]
+
+    if best_score > 0.2:
+        best_question = questions[best_match_index]
+        print("Bot:", faqs[best_question])
     else:
         print("Bot: Sorry, I could not find a matching answer.")
