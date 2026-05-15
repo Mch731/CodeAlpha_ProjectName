@@ -1,5 +1,12 @@
+import nltk
+import string
+from nltk.corpus import stopwords
+from nltk.tokenize import word_tokenize
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics.pairwise import cosine_similarity
+
+nltk.download("punkt")
+nltk.download("stopwords")
 
 faqs = {
     "what is artificial intelligence": "Artificial Intelligence is the simulation of human intelligence by machines.",
@@ -10,25 +17,39 @@ faqs = {
     "what is a chatbot": "A chatbot is a program that simulates conversation with users."
 }
 
-questions = list(faqs.keys())
+def preprocess_text(text):
+    text = text.lower()
+    tokens = word_tokenize(text)
+    stop_words = set(stopwords.words("english"))
 
-vectorizer = TfidfVectorizer(stop_words="english")
-question_vectors = vectorizer.fit_transform(questions)
+    cleaned_tokens = []
+    for word in tokens:
+        if word not in stop_words and word not in string.punctuation:
+            cleaned_tokens.append(word)
+
+    return " ".join(cleaned_tokens)
+
+questions = list(faqs.keys())
+processed_questions = [preprocess_text(q) for q in questions]
+
+vectorizer = TfidfVectorizer()
+question_vectors = vectorizer.fit_transform(processed_questions)
 
 print("FAQ Chatbot")
 print("Ask me about Artificial Intelligence.")
 print("Type 'exit' to stop.\n")
 
 while True:
-    user_question = input("You: ").lower().strip()
+    user_question = input("You: ")
 
-    if user_question == "exit":
+    if user_question.lower().strip() == "exit":
         print("Bot: Goodbye!")
         break
 
-    user_vector = vectorizer.transform([user_question])
-    similarities = cosine_similarity(user_vector, question_vectors)
+    processed_user_question = preprocess_text(user_question)
+    user_vector = vectorizer.transform([processed_user_question])
 
+    similarities = cosine_similarity(user_vector, question_vectors)
     best_match_index = similarities.argmax()
     best_score = similarities[0][best_match_index]
 
